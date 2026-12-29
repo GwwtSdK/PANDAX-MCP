@@ -1,0 +1,27 @@
+name: publish-mcp
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and verify MCP bundle
+        run: |
+          set -euo pipefail
+          curl -fL --retry 5 --retry-delay 5 -o PANDAX-MCP-1.0.0.zip "https://github.com/GwwtSdK/ARTEX/releases/download/mcp-1.0.0/PANDAX-MCP-1.0.0.zip"
+          echo "53679F117EE1805330F841831F9C89756718EF5204D9892CAF0AF81027C6275B  PANDAX-MCP-1.0.0.zip" | sha256sum -c -
+          ls -lh PANDAX-MCP-1.0.0.zip
+      - name: Publish release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! gh release view mcp-1.0.0 >/dev/null 2>&1; then
+            gh release create mcp-1.0.0 PANDAX-MCP-1.0.0.zip --title "PANDAX MCP 1.0.0" --notes "Portable PANDAX netops MCP bundle (Node/Python/nmap included; tshark requires Wireshark/Npcap). SHA256: 53679F117EE1805330F841831F9C89756718EF5204D9892CAF0AF81027C6275B"
+          else
+            gh release upload mcp-1.0.0 PANDAX-MCP-1.0.0.zip --clobber
+          fi
+          gh release view mcp-1.0.0 --json assets
